@@ -26,7 +26,6 @@ const groups = [
       "GCP BigQuery",
       "Cloud Run",
       "Gemini",
-      "Supabase pgvector",
       "Cloudflare",
       "Trivy CI",
     ],
