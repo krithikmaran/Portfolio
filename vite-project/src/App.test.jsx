@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 
@@ -128,8 +128,23 @@ describe("content", () => {
         expect(within(card).getByText(label)).toBeInTheDocument();
       }
     }
-    expect(screen.queryByText(/decommissioned/i)).not.toBeInTheDocument();
     expect(screen.queryByText("Cloud Infrastructure Project")).not.toBeInTheDocument();
+  });
+
+  it("archived OCI project is a collapsed row below the cards that expands on click", () => {
+    render(<App />);
+    const section = screen.getByRole("heading", { level: 2, name: "Selected Architecture" }).closest("section");
+    const toggle = within(section).getByRole("button", { name: /archived.*oci arm64 kubernetes cluster/i });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    for (const pill of ["Kubernetes", "OCI ARM64", "MetalLB", "Nginx"]) {
+      expect(within(toggle).getByText(pill)).toBeInTheDocument();
+    }
+    const details = document.getElementById(toggle.getAttribute("aria-controls"));
+    expect(details).toHaveAttribute("hidden");
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(details).not.toHaveAttribute("hidden");
+    expect(within(details).getByText(/Decommissioned following Oracle Cloud \(OCI\) Free Tier/)).toBeInTheDocument();
   });
 
   it("education items have a separator so they never run together", () => {
