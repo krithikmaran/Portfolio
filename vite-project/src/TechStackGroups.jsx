@@ -22,6 +22,7 @@ const groups = [
     items: [
       "Python",
       "FastAPI",
+      "BTP Cloud Foundry",
       "GCP BigQuery",
       "Cloud Run",
       "Gemini",
