@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 
@@ -7,17 +7,9 @@ describe("App", () => {
   it("renders every portfolio section", () => {
     render(<App />);
     expect(screen.getByRole("heading", { level: 1, name: /krithik maran/i })).toBeInTheDocument();
-    for (const title of [
-      "Experience",
-      "Education",
-      "Enterprise Systems",
-      "Engineering & Intelligence",
-      "Cloud Infrastructure Project",
-      "Website Architecture & CI/CD",
-    ]) {
-      expect(screen.getByRole("heading", { level: 2, name: title })).toBeInTheDocument();
-    }
-    expect(document.querySelectorAll("section")).toHaveLength(7);
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Experience", "Selected Architecture", "Education"]);
+    expect(document.querySelectorAll("section")).toHaveLength(4);
   });
 
   it("links to the resume at a stable URL and to social profiles", () => {
@@ -55,7 +47,7 @@ describe("App", () => {
     const user = userEvent.setup();
     render(<App />);
     const nextButtons = screen.getAllByRole("button", { name: "Next Section" });
-    expect(nextButtons).toHaveLength(6);
+    expect(nextButtons).toHaveLength(3);
     const backButton = screen.getByRole("button", { name: "Back to Top" });
 
     nextButtons[0].focus();
@@ -94,10 +86,55 @@ describe("App", () => {
   });
 });
 
-describe("Website Architecture section", () => {
-  it("only claims what the project actually uses", () => {
+describe("content", () => {
+  it("hero uses the new role line and subcopy", () => {
     render(<App />);
-    expect(screen.queryByText("React 19")).not.toBeInTheDocument();
-    expect(screen.getByText("React 18")).toBeInTheDocument();
+    expect(screen.getByText("Enterprise Solutions Engineer // Legacy Modernization & Applied AI")).toBeInTheDocument();
+    expect(
+      screen.getByText("Modernizing core ERP systems with cloud-native microservices, automated data pipelines, and applied AI.")
+    ).toBeInTheDocument();
+  });
+
+  it("experience has the new title, three bullets and two labeled stack groups", () => {
+    render(<App />);
+    const role = screen.getByRole("heading", { level: 3, name: /enterprise solutions engineer \| it sap analyst/i });
+    expect(role).toBeInTheDocument();
+    const experience = role.closest("section");
+    expect(within(experience).getAllByText(/^(Modernizing|Building|Automating) /)).toHaveLength(3);
+    expect(within(experience).getByRole("heading", { level: 4, name: "Enterprise Core" })).toBeInTheDocument();
+    expect(within(experience).getByRole("heading", { level: 4, name: "Cloud & Applied AI" })).toBeInTheDocument();
+    for (const pill of ["SAP S/4HANA", "AMDP / SQLScript", "CAP Java", "FastAPI", "Supabase pgvector", "Trivy CI"]) {
+      expect(within(experience).getByText(pill)).toBeInTheDocument();
+    }
+    expect(within(experience).queryByText(/kubernetes|oci|oracle/i)).not.toBeInTheDocument();
+  });
+
+  it("selected architecture shows three scoped cards and no decommissioned OCI project", () => {
+    render(<App />);
+    const section = screen.getByRole("heading", { level: 2, name: "Selected Architecture" }).closest("section");
+    const cards = within(section).getAllByRole("article");
+    expect(cards.map((c) => within(c).getByRole("heading", { level: 3 }).textContent)).toEqual([
+      "RAG-Powered Legacy Data Migration",
+      "Inline PDF Sanitization Microservice",
+      "Edge Portfolio & Serverless RAG Stack",
+    ]);
+    expect(cards.map((c) => within(c).getByText(/^(Enterprise|Personal)$/).textContent)).toEqual([
+      "Enterprise",
+      "Enterprise",
+      "Personal",
+    ]);
+    for (const card of cards) {
+      for (const label of ["Problem", "Architecture", "Impact"]) {
+        expect(within(card).getByText(label)).toBeInTheDocument();
+      }
+    }
+    expect(screen.queryByText(/decommissioned/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("Cloud Infrastructure Project")).not.toBeInTheDocument();
+  });
+
+  it("education items have a separator so they never run together", () => {
+    render(<App />);
+    const list = screen.getByText("Graduated: May 2025").closest("ul");
+    expect(list.textContent).toMatch(/Graduated: May 2025\s*·\s*Computer Engineering/);
   });
 });

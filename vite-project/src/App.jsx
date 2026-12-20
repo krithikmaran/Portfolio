@@ -4,10 +4,8 @@ import { Sun, Moon } from "lucide-react";
 import logo from "./assets/large-website-logo.svg";
 import osuEngineeringLogo from "./assets/Engineering-REV-Stacked-RGBHEX.png";
 import cintasLogo from "./assets/CintasLogo.png";
-import EnterpriseSystems from "./EnterpriseSystems";
-import EngineeringIntelligence from "./EngineeringIntelligence";
-import KubernetesDiagram from "./KubernetesDiagram";
-import WebsiteStack from "./WebsiteStack";
+import TechStackGroups from "./TechStackGroups";
+import SelectedArchitecture from "./SelectedArchitecture";
 import "./App.css";
 
 function readSavedTheme() {
@@ -55,19 +53,23 @@ function App() {
     {
       type: "hero",
       title: "Krithik Maran",
-      subtitle: "SAP Analyst // Software Developer // Data Engineer // Problem Solver",
-      content: "Bridging the gap between complex enterprise systems and streamlined business processes. Currently engineering the intersection of modern Enterprise Systems, Cloud Platforms, and AI.",
+      subtitle: "Enterprise Solutions Engineer // Legacy Modernization & Applied AI",
+      content: "Modernizing core ERP systems with cloud-native microservices, automated data pipelines, and applied AI.",
     },
     {
       type: "experience",
       title: "Experience",
-      role: "IT SAP Analyst",
+      role: "Enterprise Solutions Engineer | IT SAP Analyst",
       logo: cintasLogo,
       content: [
-        "Engineering S/4HANA solutions with a focus on ABAP RAP and CDS views.",
-        "Modernizing legacy enterprise workflows leveraging modern SAP ABAP techniques.",
-        "Utilizing AI insights and Cloud-native tools to automate complex data validation and processing."
+        "Modernizing S/4HANA with ABAP RAP, CDS Views, and AMDP/SQLScript.",
+        "Building cloud extensions and integrations on SAP BTP with CAP Java and SAP Cloud Integration.",
+        "Automating data quality with Python cross-system audits and LLM-driven migration workflows.",
       ],
+    },
+    {
+      type: "architecture",
+      title: "Selected Architecture",
     },
     {
       type: "education",
@@ -76,22 +78,6 @@ function App() {
       degree: "B.S. Electrical and Computer Engineering",
       logo: osuEngineeringLogo,
       content: ["Graduated: May 2025", "Computer Engineering"],
-    },
-    {
-      type: "enterprise-systems",
-      title: "Enterprise Systems",
-    },
-    {
-      type: "engineering-intelligence",
-      title: "Engineering & Intelligence",
-    },
-    {
-      type: "k8s-diagram",
-      title: "Cloud Infrastructure Project",
-    },
-    {
-      type: "website-stack",
-      title: "Website Architecture & CI/CD",
     },
   ];
 
@@ -162,7 +148,7 @@ function App() {
 
           {/* Center Main Content Area with adaptive internal scroll fallback for short screens */}
           <motion.div
-            className="w-full max-w-4xl text-center flex flex-col items-center z-10 my-auto py-1 min-h-0 flex-1 justify-center overflow-y-auto md:overflow-visible scrollbar-hide"
+            className="w-full max-w-4xl text-center flex flex-col items-center z-10 my-auto py-1 min-h-0 flex-1 [justify-content:safe_center] overflow-y-auto md:overflow-visible scrollbar-hide"
             initial={{ opacity: 0, scale: 0.95 }}
             whileInView={{ opacity: 1, scale: 1 }}
             viewport={{ amount: 0.2 }}
@@ -180,24 +166,34 @@ function App() {
 
             {section.type === "experience" && (
               <div className="w-full flex flex-col items-center">
-                <h2 className="text-sm sm:text-base md:text-xl font-light tracking-[0.35em] md:tracking-[0.4em] uppercase mb-2 sm:mb-4 md:mb-6">{section.title}</h2>
+                <h2 className="text-sm sm:text-base md:text-xl font-light tracking-[0.35em] md:tracking-[0.4em] uppercase mb-2 sm:mb-4 md:mb-6 md-short:mb-3">{section.title}</h2>
                 {section.logo && (
-                  <div className="mb-2 sm:mb-4 md:mb-8 flex justify-center">
+                  <div className="mb-2 sm:mb-3 md:mb-5 md-short:mb-2 flex justify-center">
                     <img
                       src={section.logo}
-                      alt="Company"
+                      alt="Cintas"
                       style={{ filter: "var(--partner-logo-filter)" }}
-                      className="h-9 sm:h-14 md:h-24 w-auto object-contain opacity-90"
+                      className="h-8 sm:h-12 md:h-16 md-short:h-11 w-auto object-contain opacity-90"
                     />
                   </div>
                 )}
-                <h3 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase mb-3 sm:mb-4 md:mb-8 tracking-tighter">{section.role}</h3>
-                <div className="space-y-2 sm:space-y-3 w-full max-w-2xl mx-auto">
+                <h3 className="text-xl sm:text-3xl md:text-5xl md-short:text-4xl font-black uppercase mb-3 sm:mb-4 md:mb-6 md-short:mb-3 md-xshort:mb-2 tracking-tighter leading-tight">
+                  {section.role.split(" | ").map((part, i) => (
+                    <span key={part} className="block">
+                      {i > 0 && <span className="sr-only"> | </span>}
+                      {part}
+                    </span>
+                  ))}
+                </h3>
+                <div className="space-y-1.5 sm:space-y-2 w-full max-w-2xl mx-auto">
                   {section.content.map((bullet, i) => (
-                    <div key={i} style={{ backgroundColor: "var(--card-bg)", borderColor: "var(--card-border)" }} className="border p-3 sm:p-3.5 md:p-4 rounded-xl backdrop-blur-sm">
-                      <p style={{ color: "var(--text-muted)" }} className="text-xs sm:text-sm md:text-base font-light italic text-center leading-relaxed">{bullet}</p>
+                    <div key={i} style={{ backgroundColor: "var(--card-bg)", borderColor: "var(--card-border)" }} className="border p-2.5 sm:p-3 md-short:p-2 rounded-xl backdrop-blur-sm">
+                      <p style={{ color: "var(--text-muted)" }} className="text-xs sm:text-sm md:text-base md-short:text-sm font-light italic text-center leading-relaxed">{bullet}</p>
                     </div>
                   ))}
+                </div>
+                <div className="w-full max-w-3xl mx-auto mt-3 sm:mt-4 md-short:mt-3">
+                  <TechStackGroups />
                 </div>
               </div>
             )}
@@ -208,35 +204,30 @@ function App() {
                 <div className="mb-3 sm:mb-5 md:mb-8 flex justify-center">
                   <img
                     src={section.logo}
-                    alt="University"
+                    alt="The Ohio State University College of Engineering"
                     style={{ filter: "var(--partner-logo-filter)" }}
                     className="h-[60px] sm:h-[95px] md:h-[160px] w-auto object-contain opacity-90"
                   />
                 </div>
                 <h3 className="text-2xl sm:text-4xl md:text-6xl font-black uppercase mb-1 sm:mb-2 tracking-tighter">{section.institution}</h3>
                 <p style={{ color: "var(--text-muted)" }} className="text-xs sm:text-sm md:text-base mb-3 sm:mb-5 md:mb-7 italic uppercase tracking-wider md:tracking-widest">{section.degree}</p>
-                <div className="flex flex-wrap justify-center gap-2 sm:gap-3">
+                <ul className="list-none m-0 p-0 flex flex-wrap items-center justify-center gap-2 sm:gap-3">
                   {section.content.map((item, i) => (
-                    <span key={i} style={{ backgroundColor: "var(--card-bg)", borderColor: "var(--card-border)" }} className="px-3 sm:px-4 py-1.5 rounded-full border text-[10px] sm:text-[11px] md:text-xs uppercase font-bold tracking-wider">{item}</span>
+                    <li key={item} className="flex items-center gap-2 sm:gap-3">
+                      {i > 0 && (
+                        <span aria-hidden="true" style={{ color: "var(--text-muted)" }} className="text-xs select-none">
+                          {" · "}
+                        </span>
+                      )}
+                      <span style={{ backgroundColor: "var(--card-bg)", borderColor: "var(--card-border)" }} className="px-3 sm:px-4 py-1.5 rounded-full border text-[10px] sm:text-[11px] md:text-xs uppercase font-bold tracking-wider">{item}</span>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             )}
 
-            {section.type === "enterprise-systems" && (
-              <EnterpriseSystems />
-            )}
-
-            {section.type === "engineering-intelligence" && (
-              <EngineeringIntelligence />
-            )}
-
-            {section.type === "k8s-diagram" && (
-              <KubernetesDiagram />
-            )}
-
-            {section.type === "website-stack" && (
-              <WebsiteStack />
+            {section.type === "architecture" && (
+              <SelectedArchitecture />
             )}
 
           </motion.div>
