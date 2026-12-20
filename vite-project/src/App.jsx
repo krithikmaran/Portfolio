@@ -59,7 +59,7 @@ function App() {
     {
       type: "experience",
       title: "Experience",
-      role: "Enterprise Solutions Engineer | IT SAP Analyst",
+      role: "Enterprise Solutions Engineer",
       logo: cintasLogo,
       content: [
         "Modernizing S/4HANA with ABAP RAP, CDS Views, and AMDP/SQLScript.",
@@ -178,12 +178,7 @@ function App() {
                   </div>
                 )}
                 <h3 className="text-xl sm:text-3xl md:text-5xl md-short:text-4xl font-black uppercase mb-3 sm:mb-4 md:mb-6 md-short:mb-3 md-xshort:mb-2 tracking-tighter leading-tight">
-                  {section.role.split(" | ").map((part, i) => (
-                    <span key={part} className="block">
-                      {i > 0 && <span className="sr-only"> | </span>}
-                      {part}
-                    </span>
-                  ))}
+                  {section.role}
                 </h3>
                 <div className="space-y-1.5 sm:space-y-2 w-full max-w-2xl mx-auto">
                   {section.content.map((bullet, i) => (

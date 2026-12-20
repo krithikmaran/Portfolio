@@ -97,13 +97,14 @@ describe("content", () => {
 
   it("experience has the new title, three bullets and two labeled stack groups", () => {
     render(<App />);
-    const role = screen.getByRole("heading", { level: 3, name: /enterprise solutions engineer \| it sap analyst/i });
+    const role = screen.getByRole("heading", { level: 3, name: "Enterprise Solutions Engineer" });
+    expect(screen.queryByText(/IT SAP Analyst/i)).not.toBeInTheDocument();
     expect(role).toBeInTheDocument();
     const experience = role.closest("section");
     expect(within(experience).getAllByText(/^(Modernizing|Building|Automating) /)).toHaveLength(3);
     expect(within(experience).getByRole("heading", { level: 4, name: "Enterprise Core" })).toBeInTheDocument();
     expect(within(experience).getByRole("heading", { level: 4, name: "Cloud & Applied AI" })).toBeInTheDocument();
-    for (const pill of ["SAP S/4HANA", "AMDP / SQLScript", "CAP Java", "FastAPI", "Supabase pgvector", "Trivy CI"]) {
+    for (const pill of ["SAP S/4HANA", "AMDP / SQLScript", "CAP Java", "FastAPI", "BTP Cloud Foundry", "Trivy CI"]) {
       expect(within(experience).getByText(pill)).toBeInTheDocument();
     }
     expect(within(experience).queryByText(/kubernetes|oci|oracle/i)).not.toBeInTheDocument();
