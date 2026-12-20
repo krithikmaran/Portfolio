@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { render, screen, within, fireEvent } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
 
@@ -109,42 +109,35 @@ describe("content", () => {
     expect(within(experience).queryByText(/kubernetes|oci|oracle/i)).not.toBeInTheDocument();
   });
 
-  it("selected architecture shows three scoped cards and no decommissioned OCI project", () => {
+  it("selected architecture is a carousel of three scoped cards plus an archived OCI tile", () => {
     render(<App />);
     const section = screen.getByRole("heading", { level: 2, name: "Selected Architecture" }).closest("section");
-    const cards = within(section).getAllByRole("article");
+    const carousel = within(section).getByRole("region", { name: "Projects" });
+    const cards = within(carousel).getAllByRole("article");
     expect(cards.map((c) => within(c).getByRole("heading", { level: 3 }).textContent)).toEqual([
       "RAG-Powered Legacy Data Migration",
       "Inline PDF Sanitization Microservice",
       "Edge Portfolio & Serverless RAG Stack",
+      "Self-Hosted OCI ARM64 Kubernetes Cluster",
     ]);
-    expect(cards.map((c) => within(c).getByText(/^(Enterprise|Personal)$/).textContent)).toEqual([
+    expect(cards.map((c) => within(c).getByText(/^(Enterprise|Personal|Archived)$/).textContent)).toEqual([
       "Enterprise",
       "Enterprise",
       "Personal",
+      "Archived",
     ]);
-    for (const card of cards) {
+    for (const card of cards.slice(0, 3)) {
       for (const label of ["Problem", "Architecture", "Impact"]) {
         expect(within(card).getByText(label)).toBeInTheDocument();
       }
     }
-    expect(screen.queryByText("Cloud Infrastructure Project")).not.toBeInTheDocument();
-  });
-
-  it("archived OCI project is a collapsed row below the cards that expands on click", () => {
-    render(<App />);
-    const section = screen.getByRole("heading", { level: 2, name: "Selected Architecture" }).closest("section");
-    const toggle = within(section).getByRole("button", { name: /archived.*oci arm64 kubernetes cluster/i });
-    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    const archived = cards[3];
     for (const pill of ["Kubernetes", "OCI ARM64", "MetalLB", "Nginx"]) {
-      expect(within(toggle).getByText(pill)).toBeInTheDocument();
+      expect(within(archived).getByText(pill)).toBeInTheDocument();
     }
-    const details = document.getElementById(toggle.getAttribute("aria-controls"));
-    expect(details).toHaveAttribute("hidden");
-    fireEvent.click(toggle);
-    expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(details).not.toHaveAttribute("hidden");
-    expect(within(details).getByText(/Decommissioned following Oracle Cloud \(OCI\) Free Tier/)).toBeInTheDocument();
+    expect(within(archived).getByText(/Decommissioned following Oracle Cloud \(OCI\) Free Tier/)).toBeInTheDocument();
+    expect(within(section).getAllByRole("button", { name: /^Show / })).toHaveLength(4);
+    expect(screen.queryByText("Cloud Infrastructure Project")).not.toBeInTheDocument();
   });
 
   it("education items have a separator so they never run together", () => {

@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { DatabaseZap, FileCheck2, Globe, Building2, User, Archive, ChevronDown } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { DatabaseZap, FileCheck2, Globe, Server, Building2, User, Archive } from "lucide-react";
 
 const projects = [
   {
@@ -35,101 +35,72 @@ const projects = [
       "React + Vite on Cloudflare Pages, deployed by GitHub Actions with Trivy SAST/SCA scanning; FastAPI + Supabase pgvector + Gemini RAG backend on Google Cloud Run.",
     impact: "Every change is linted, tested and security-scanned before it reaches the edge.",
   },
+  {
+    title: "Self-Hosted OCI ARM64 Kubernetes Cluster",
+    scope: "Archived",
+    icon: Server,
+    tags: ["Kubernetes", "OCI ARM64", "MetalLB", "Nginx"],
+    details: [
+      [
+        "Architecture",
+        "Multi-node ARM64 Kubernetes cluster on Oracle Cloud, with bare-metal load balancing through MetalLB and Nginx ingress handling routing and TLS termination.",
+      ],
+      ["Status", "Decommissioned following Oracle Cloud (OCI) Free Tier resource policy revisions."],
+    ],
+  },
 ];
 
-const scopeIcons = { Enterprise: Building2, Personal: User };
+const AUTO_SCROLL_MS = 4500;
 
-const archived = {
-  title: "Self-Hosted OCI ARM64 Kubernetes Cluster",
-  tags: ["Kubernetes", "OCI ARM64", "MetalLB", "Nginx"],
-  summary:
-    "Multi-node ARM64 Kubernetes cluster on Oracle Cloud, with bare-metal load balancing through MetalLB and Nginx ingress handling routing and TLS termination for hosted services.",
-  status: "Decommissioned following Oracle Cloud (OCI) Free Tier resource policy revisions.",
-};
-
-function ArchivedProject() {
-  const [open, setOpen] = useState(false);
-  const detailsId = "archived-project-details";
-  return (
-    <div
-      style={{
-        backgroundColor: "var(--card-bg)",
-        borderColor: "var(--card-border)",
-      }}
-      className="relative w-full mt-2.5 sm:mt-3 md-xshort:mt-2 border rounded-lg sm:rounded-xl backdrop-blur-sm"
-    >
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        aria-controls={detailsId}
-        className="w-full flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 px-3 sm:px-4 py-2 md-xshort:py-1.5 text-left cursor-pointer opacity-80 hover:opacity-100 transition-opacity"
-      >
-        <span className="flex items-center gap-2 min-w-0 w-full sm:w-auto">
-          <span
-            style={{
-              color: "var(--text-muted)",
-              borderColor: "var(--card-border)",
-            }}
-            className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] sm:text-[10px] font-mono font-bold tracking-wider uppercase"
-          >
-            <Archive className="w-2.5 h-2.5 opacity-75" aria-hidden="true" />
-            Archived
-          </span>
-          <span className="flex-1 min-w-0 text-[10px] sm:text-xs font-black tracking-wider uppercase leading-snug">
-            {archived.title}
-          </span>
-          <ChevronDown
-            className={`sm:hidden shrink-0 w-4 h-4 opacity-60 transition-transform ${open ? "rotate-180" : ""}`}
-            aria-hidden="true"
-          />
-        </span>
-        <span className="flex items-center gap-2 sm:ml-auto">
-          <span className="flex flex-wrap gap-1">
-            {archived.tags.map((tag) => (
-              <span
-                key={tag}
-                style={{ borderColor: "var(--card-border)", color: "var(--text-muted)" }}
-                className="px-2 py-0.5 rounded-full border text-[9px] sm:text-[10px] font-medium tracking-wide uppercase"
-              >
-                {tag}
-              </span>
-            ))}
-          </span>
-          <ChevronDown
-            className={`hidden sm:block shrink-0 w-4 h-4 opacity-60 transition-transform ${open ? "rotate-180" : ""}`}
-            aria-hidden="true"
-          />
-        </span>
-      </button>
-      <div
-        id={detailsId}
-        hidden={!open}
-        style={{
-          borderColor: "var(--card-border)",
-          backgroundColor: "var(--bg-main)",
-          backgroundImage: "linear-gradient(var(--card-bg), var(--card-bg))",
-        }}
-        className="border-t mx-3 sm:mx-4 py-2 text-left md-short:absolute md-short:bottom-full md-short:inset-x-0 md-short:mx-0 md-short:mb-1.5 md-short:px-4 md-short:border md-short:rounded-xl md-short:shadow-xl md-short:z-20"
-      >
-        <p
-          style={{ color: "var(--text-muted)" }}
-          className="text-[10px] sm:text-xs font-light italic leading-relaxed md-short:leading-snug"
-        >
-          {archived.summary}
-        </p>
-        <p
-          style={{ color: "var(--text-muted)" }}
-          className="mt-1 text-[9px] sm:text-[10px] font-mono tracking-wide uppercase opacity-75"
-        >
-          {archived.status}
-        </p>
-      </div>
-    </div>
-  );
-}
+const scopeIcons = { Enterprise: Building2, Personal: User, Archived: Archive };
 
 export default function SelectedArchitecture() {
+  const scrollerRef = useRef(null);
+  const [paused, setPaused] = useState(false);
+  const [visible, setVisible] = useState(() => projects.map((_, i) => i < 3));
+
+  // Track which tiles are mostly in view, for the position dots.
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const cards = [...el.children];
+    const io = new IntersectionObserver(
+      (entries) => {
+        setVisible((prev) => {
+          const next = [...prev];
+          for (const e of entries) next[cards.indexOf(e.target)] = e.intersectionRatio >= 0.6;
+          return next;
+        });
+      },
+      { root: el, threshold: [0, 0.6, 1] }
+    );
+    cards.forEach((c) => io.observe(c));
+    return () => io.disconnect();
+  }, []);
+
+  // Auto-advance one tile at a time, looping back to the start.
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el || paused) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => {
+      const max = el.scrollWidth - el.clientWidth;
+      if (max <= 0 || el.children.length < 2) return;
+      const step = el.children[1].offsetLeft - el.children[0].offsetLeft;
+      const left = el.scrollLeft >= max - 4 ? 0 : Math.min(el.scrollLeft + step, max);
+      el.scrollTo({ left, behavior: "smooth" });
+    }, AUTO_SCROLL_MS);
+    return () => clearInterval(id);
+  }, [paused]);
+
+  const scrollToCard = (i) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const card = el.children[i];
+    const max = el.scrollWidth - el.clientWidth;
+    el.scrollTo({ left: Math.min(card.offsetLeft - el.children[0].offsetLeft, max), behavior: "smooth" });
+  };
+
   return (
     <div className="w-full max-w-4xl flex flex-col items-center px-2 sm:px-4 md:px-6">
       <h2 className="text-base sm:text-xl md:text-3xl md-short:text-2xl font-light tracking-[0.3em] sm:tracking-[0.4em] uppercase mb-1 sm:mb-2 md-short:mb-3 text-center">
@@ -147,94 +118,127 @@ export default function SelectedArchitecture() {
           backgroundColor: "var(--card-bg)",
           borderColor: "var(--card-border)",
         }}
-        className="w-full border rounded-xl sm:rounded-2xl p-3 sm:p-5 md:p-6 md-short:p-2 backdrop-blur-sm shadow-xl flex flex-col md:flex-row items-stretch justify-between gap-2.5 sm:gap-3 md:gap-4 relative"
+        className="w-full border rounded-xl sm:rounded-2xl p-3 sm:p-5 md:p-6 md-short:p-2 backdrop-blur-sm shadow-xl relative"
       >
-        {projects.map((project) => {
-          const Icon = project.icon;
-          const ScopeIcon = scopeIcons[project.scope];
-          return (
-            <article key={project.title} className="flex-1 flex flex-col">
-              <div
-                style={{
-                  backgroundColor: "var(--card-bg)",
-                  borderColor: "var(--card-border)",
-                }}
-                className="border rounded-lg sm:rounded-xl p-3 sm:p-4 md-short:p-3 flex flex-col h-full text-center items-center transition-colors hover:border-neutral-400/40"
+        <div
+          ref={scrollerRef}
+          role="region"
+          aria-roledescription="carousel"
+          aria-label="Projects"
+          tabIndex={0}
+          onMouseEnter={() => setPaused(true)}
+          onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
+          onTouchStart={() => setPaused(true)}
+          onTouchEnd={() => setPaused(false)}
+          className="flex items-stretch gap-2.5 sm:gap-3 md:gap-4 overflow-x-auto snap-x snap-mandatory scrollbar-hide rounded-lg sm:rounded-xl focus-visible:outline focus-visible:outline-1"
+        >
+          {projects.map((project) => {
+            const Icon = project.icon;
+            const ScopeIcon = scopeIcons[project.scope];
+            return (
+              <article
+                key={project.title}
+                className={`snap-start shrink-0 basis-[85%] sm:basis-[calc((100%-0.75rem)/2)] md:basis-[calc((100%-2rem)/3)] flex flex-col ${
+                  project.scope === "Archived" ? "opacity-75 hover:opacity-100 transition-opacity" : ""
+                }`}
               >
-                {/* Card Header: scope badge + icon */}
-                <div className="flex items-center justify-between w-full mb-2 sm:mb-3 md-short:mb-2 md-xshort:mb-1">
-                  <span
-                    style={{
-                      color: "var(--text-muted)",
-                      borderColor: "var(--card-border)",
-                    }}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] sm:text-[10px] font-mono font-bold tracking-wider uppercase"
-                  >
-                    <ScopeIcon className="w-2.5 h-2.5 opacity-75" aria-hidden="true" />
-                    {project.scope}
-                  </span>
-                  <div
-                    style={{
-                      backgroundColor: "var(--card-bg)",
-                      borderColor: "var(--card-border)",
-                    }}
-                    className="p-1 sm:p-1.5 rounded-md sm:rounded-lg border flex items-center justify-center"
-                  >
-                    <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-80" aria-hidden="true" />
-                  </div>
-                </div>
-
-                {/* Title */}
-                <h3 className="text-xs sm:text-sm md:text-base md-xshort:text-sm font-black tracking-wider uppercase leading-snug w-full">
-                  {project.title}
-                </h3>
-
-                {/* Tags / Pills */}
-                <div className="flex flex-wrap justify-center gap-1 sm:gap-1.5 md-xshort:gap-1 my-1.5 sm:my-2 md-xshort:my-1.5">
-                  {project.tags.map((tag) => (
+                <div
+                  style={{
+                    backgroundColor: "var(--card-bg)",
+                    borderColor: "var(--card-border)",
+                  }}
+                  className="border rounded-lg sm:rounded-xl p-3 sm:p-4 md-short:p-3 flex flex-col h-full text-center items-center transition-colors hover:border-neutral-400/40"
+                >
+                  {/* Card Header: scope badge + icon */}
+                  <div className="flex items-center justify-between w-full mb-2 sm:mb-3 md-short:mb-2 md-xshort:mb-1">
                     <span
-                      key={tag}
+                      style={{
+                        color: "var(--text-muted)",
+                        borderColor: "var(--card-border)",
+                      }}
+                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[9px] sm:text-[10px] font-mono font-bold tracking-wider uppercase"
+                    >
+                      <ScopeIcon className="w-2.5 h-2.5 opacity-75" aria-hidden="true" />
+                      {project.scope}
+                    </span>
+                    <div
                       style={{
                         backgroundColor: "var(--card-bg)",
                         borderColor: "var(--card-border)",
                       }}
-                      className="px-2 py-0.5 rounded-full border text-[9px] sm:text-[10px] font-medium tracking-wide uppercase"
+                      className="p-1 sm:p-1.5 rounded-md sm:rounded-lg border flex items-center justify-center"
                     >
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Problem / Architecture / Impact */}
-                <dl
-                  style={{ borderColor: "var(--card-border)" }}
-                  className="w-full border-t pt-2 mt-auto flex flex-col gap-1.5 sm:gap-2 md-short:gap-1 text-left"
-                >
-                  {[
-                    ["Problem", project.problem],
-                    ["Architecture", project.architecture],
-                    ["Impact", project.impact],
-                  ].map(([label, text]) => (
-                    <div key={label}>
-                      <dt className="text-[9px] sm:text-[10px] font-bold tracking-widest uppercase">
-                        {label}
-                      </dt>
-                      <dd
-                        style={{ color: "var(--text-muted)" }}
-                        className="m-0 text-[10px] sm:text-xs md-short:text-[11px] md-xshort:text-[10px] font-light italic leading-relaxed md-short:leading-snug"
-                      >
-                        {text}
-                      </dd>
+                      <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 opacity-80" aria-hidden="true" />
                     </div>
-                  ))}
-                </dl>
-              </div>
-            </article>
-          );
-        })}
-      </div>
+                  </div>
 
-      <ArchivedProject />
+                  {/* Title */}
+                  <h3 className="text-xs sm:text-sm md:text-base md-xshort:text-sm font-black tracking-wider uppercase leading-snug w-full">
+                    {project.title}
+                  </h3>
+
+                  {/* Tags / Pills */}
+                  <div className="flex flex-wrap justify-center gap-1 sm:gap-1.5 md-xshort:gap-1 my-1.5 sm:my-2 md-xshort:my-1.5">
+                    {project.tags.map((tag) => (
+                      <span
+                        key={tag}
+                        style={{
+                          backgroundColor: "var(--card-bg)",
+                          borderColor: "var(--card-border)",
+                        }}
+                        className="px-2 py-0.5 rounded-full border text-[9px] sm:text-[10px] font-medium tracking-wide uppercase"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  {/* Problem / Architecture / Impact */}
+                  <dl
+                    style={{ borderColor: "var(--card-border)" }}
+                    className="w-full border-t pt-2 mt-auto flex flex-col gap-1.5 sm:gap-2 md-short:gap-1 text-left"
+                  >
+                    {(project.details ?? [
+                      ["Problem", project.problem],
+                      ["Architecture", project.architecture],
+                      ["Impact", project.impact],
+                    ]).map(([label, text]) => (
+                      <div key={label}>
+                        <dt className="text-[9px] sm:text-[10px] font-bold tracking-widest uppercase">
+                          {label}
+                        </dt>
+                        <dd
+                          style={{ color: "var(--text-muted)" }}
+                          className="m-0 text-[10px] sm:text-xs md-short:text-[11px] md-xshort:text-[10px] font-light italic leading-relaxed md-short:leading-snug"
+                        >
+                          {text}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Position dots */}
+        <div className="flex justify-center gap-1.5 mt-2 sm:mt-3 md-short:mt-2">
+          {projects.map((project, i) => (
+            <button
+              key={project.title}
+              type="button"
+              onClick={() => scrollToCard(i)}
+              aria-label={`Show ${project.title}`}
+              aria-current={visible[i] ? "true" : undefined}
+              style={{ backgroundColor: visible[i] ? "var(--text-main)" : "var(--card-border)" }}
+              className="h-1.5 rounded-full transition-all cursor-pointer w-1.5 aria-[current=true]:w-4"
+            />
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
